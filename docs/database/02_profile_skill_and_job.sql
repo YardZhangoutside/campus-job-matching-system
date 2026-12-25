@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS skill_tag (
   COMMENT='技能标签字典表';
 
 CREATE TABLE IF NOT EXISTS student_skill (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联主键',
     student_id BIGINT NOT NULL COMMENT '学生用户主键',
     skill_id BIGINT NOT NULL COMMENT '技能标签主键',
     proficiency TINYINT NOT NULL DEFAULT 1 COMMENT '熟练度，范围1-5',
@@ -98,7 +99,8 @@ CREATE TABLE IF NOT EXISTS student_skill (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    PRIMARY KEY (student_id, skill_id),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_student_skill_pair (student_id, skill_id),
     KEY idx_student_skill_skill_id (skill_id),
     CONSTRAINT fk_student_skill_student
         FOREIGN KEY (student_id) REFERENCES sys_user (id)
@@ -153,12 +155,14 @@ CREATE TABLE IF NOT EXISTS job_post (
   COMMENT='招聘岗位表';
 
 CREATE TABLE IF NOT EXISTS job_skill (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联主键',
     job_id BIGINT NOT NULL COMMENT '岗位主键',
     skill_id BIGINT NOT NULL COMMENT '技能标签主键',
     required_level TINYINT NOT NULL DEFAULT 3 COMMENT '要求熟练度，范围1-5',
     weight DECIMAL(5,2) NOT NULL DEFAULT 1.00 COMMENT '匹配权重',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    PRIMARY KEY (job_id, skill_id),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_job_skill_pair (job_id, skill_id),
     KEY idx_job_skill_skill_id (skill_id),
     CONSTRAINT fk_job_skill_job
         FOREIGN KEY (job_id) REFERENCES job_post (id)

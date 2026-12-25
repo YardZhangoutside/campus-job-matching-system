@@ -59,10 +59,12 @@ CREATE TABLE IF NOT EXISTS sys_permission (
   COMMENT='系统权限表';
 
 CREATE TABLE IF NOT EXISTS sys_user_role (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联主键',
     user_id BIGINT NOT NULL COMMENT '用户主键',
     role_id BIGINT NOT NULL COMMENT '角色主键',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '分配时间',
-    PRIMARY KEY (user_id, role_id),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sys_user_role_pair (user_id, role_id),
     KEY idx_sys_user_role_role_id (role_id),
     CONSTRAINT fk_sys_user_role_user
         FOREIGN KEY (user_id) REFERENCES sys_user (id)
@@ -74,10 +76,12 @@ CREATE TABLE IF NOT EXISTS sys_user_role (
   COMMENT='用户角色关联表';
 
 CREATE TABLE IF NOT EXISTS sys_role_permission (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联主键',
     role_id BIGINT NOT NULL COMMENT '角色主键',
     permission_id BIGINT NOT NULL COMMENT '权限主键',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '分配时间',
-    PRIMARY KEY (role_id, permission_id),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sys_role_permission_pair (role_id, permission_id),
     KEY idx_sys_role_permission_permission_id (permission_id),
     CONSTRAINT fk_sys_role_permission_role
         FOREIGN KEY (role_id) REFERENCES sys_role (id)

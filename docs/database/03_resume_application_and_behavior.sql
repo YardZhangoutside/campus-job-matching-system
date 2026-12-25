@@ -33,10 +33,12 @@ CREATE TABLE IF NOT EXISTS resume (
   COMMENT='学生简历表';
 
 CREATE TABLE IF NOT EXISTS job_favorite (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联主键',
     student_id BIGINT NOT NULL COMMENT '学生用户主键',
     job_id BIGINT NOT NULL COMMENT '岗位主键',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '收藏时间',
-    PRIMARY KEY (student_id, job_id),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_job_favorite_pair (student_id, job_id),
     KEY idx_job_favorite_job_id (job_id),
     KEY idx_job_favorite_created_at (created_at),
     CONSTRAINT fk_job_favorite_student
