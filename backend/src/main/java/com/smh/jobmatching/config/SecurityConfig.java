@@ -66,6 +66,11 @@ public class SecurityConfig {
                                 "/api/auth/register"
                         ).permitAll()
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/jobs",
+                                "/api/jobs/**"
+                        ).permitAll()
+                        .requestMatchers(
                                 "/error",
                                 "/doc.html",
                                 "/webjars/**",
