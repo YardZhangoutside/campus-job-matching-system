@@ -31,6 +31,10 @@ public class JobApplication {
 
     private String coverLetter;
 
+    private String enterpriseRemark;
+
+    private LocalDateTime interviewAt;
+
     private String source;
 
     private LocalDateTime submittedAt;
