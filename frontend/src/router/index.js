@@ -19,6 +19,9 @@ const EnterpriseProfileView = () =>
 const EnterpriseJobsView = () => import('@/views/EnterpriseJobsView.vue')
 const EnterpriseApplicationsView = () =>
   import('@/views/EnterpriseApplicationsView.vue')
+const AdminDashboardView = () => import('@/views/AdminDashboardView.vue')
+const AdminCompaniesView = () => import('@/views/AdminCompaniesView.vue')
+const AdminJobsView = () => import('@/views/AdminJobsView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -139,6 +142,33 @@ const router = createRouter({
           meta: {
             requiresAuth: true,
             role: 'ENTERPRISE',
+          },
+        },
+        {
+          path: 'admin/dashboard',
+          name: 'admin-dashboard',
+          component: AdminDashboardView,
+          meta: {
+            requiresAuth: true,
+            role: 'ADMIN',
+          },
+        },
+        {
+          path: 'admin/companies',
+          name: 'admin-companies',
+          component: AdminCompaniesView,
+          meta: {
+            requiresAuth: true,
+            role: 'ADMIN',
+          },
+        },
+        {
+          path: 'admin/jobs',
+          name: 'admin-jobs',
+          component: AdminJobsView,
+          meta: {
+            requiresAuth: true,
+            role: 'ADMIN',
           },
         },
       ],

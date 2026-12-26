@@ -35,6 +35,13 @@ const roleMenus = computed(() => {
       { label: '投递处理', path: '/enterprise/applications' },
     ]
   }
+  if (authStore.roleCode === 'ADMIN') {
+    return [
+      { label: '数据看板', path: '/admin/dashboard' },
+      { label: '企业审核', path: '/admin/companies' },
+      { label: '岗位审核', path: '/admin/jobs' },
+    ]
+  }
   return []
 })
 
