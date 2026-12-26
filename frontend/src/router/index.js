@@ -4,6 +4,8 @@ const MainLayout = () => import('@/layouts/MainLayout.vue')
 const PagePlaceholder = () => import('@/views/PagePlaceholder.vue')
 const LoginView = () => import('@/views/LoginView.vue')
 const RegisterView = () => import('@/views/RegisterView.vue')
+const JobsView = () => import('@/views/JobsView.vue')
+const JobDetailView = () => import('@/views/JobDetailView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -19,11 +21,12 @@ const router = createRouter({
         {
           path: 'jobs',
           name: 'jobs',
-          component: PagePlaceholder,
-          props: {
-            title: '岗位中心',
-            description: '岗位搜索、筛选、分页和岗位详情将在这里展示。',
-          },
+          component: JobsView,
+        },
+        {
+          path: 'jobs/:id',
+          name: 'job-detail',
+          component: JobDetailView,
         },
         {
           path: 'login',

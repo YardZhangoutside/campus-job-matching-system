@@ -35,6 +35,7 @@ function logout() {
         </router-link>
 
         <div class="header-actions">
+          <el-button text @click="router.push('/jobs')">岗位中心</el-button>
           <el-tag v-if="authStore.isLoggedIn" type="success" effect="plain">
             {{ roleLabel }} · {{ authStore.user?.username }}
           </el-tag>
