@@ -13,6 +13,7 @@ import com.smh.jobmatching.mapper.SysUserMapper;
 import com.smh.jobmatching.mapper.SysUserRoleMapper;
 import com.smh.jobmatching.security.LoginUser;
 import com.smh.jobmatching.service.AuthService;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.utils.JwtUtils;
 import com.smh.jobmatching.vo.LoginResponse;
 import com.smh.jobmatching.vo.UserInfoVO;
@@ -42,6 +43,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
+    private final RedisCacheService cacheService;
 
     public AuthServiceImpl(
             SysUserMapper userMapper,
@@ -49,7 +51,8 @@ public class AuthServiceImpl implements AuthService {
             SysUserRoleMapper userRoleMapper,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            JwtUtils jwtUtils
+            JwtUtils jwtUtils,
+            RedisCacheService cacheService
     ) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
@@ -57,6 +60,7 @@ public class AuthServiceImpl implements AuthService {
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtUtils = jwtUtils;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -111,6 +115,7 @@ public class AuthServiceImpl implements AuthService {
         userRole.setUserId(user.getId());
         userRole.setRoleId(role.getId());
         userRoleMapper.insert(userRole);
+        cacheService.delete("statistics:overview");
 
         return toUserInfo(user, role);
     }

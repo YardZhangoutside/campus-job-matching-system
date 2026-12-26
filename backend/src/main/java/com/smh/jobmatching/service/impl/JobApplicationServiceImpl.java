@@ -21,6 +21,7 @@ import com.smh.jobmatching.mapper.ResumeMapper;
 import com.smh.jobmatching.mapper.StudentProfileMapper;
 import com.smh.jobmatching.mapper.SysUserMapper;
 import com.smh.jobmatching.service.JobApplicationService;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.vo.JobApplicationVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     private final CompanyProfileMapper companyProfileMapper;
     private final SysUserMapper userMapper;
     private final StudentProfileMapper studentProfileMapper;
+    private final RedisCacheService cacheService;
 
     public JobApplicationServiceImpl(
             JobApplicationMapper applicationMapper,
@@ -53,7 +55,8 @@ public class JobApplicationServiceImpl implements JobApplicationService {
             ResumeMapper resumeMapper,
             CompanyProfileMapper companyProfileMapper,
             SysUserMapper userMapper,
-            StudentProfileMapper studentProfileMapper
+            StudentProfileMapper studentProfileMapper,
+            RedisCacheService cacheService
     ) {
         this.applicationMapper = applicationMapper;
         this.jobPostMapper = jobPostMapper;
@@ -61,6 +64,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         this.companyProfileMapper = companyProfileMapper;
         this.userMapper = userMapper;
         this.studentProfileMapper = studentProfileMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -115,6 +119,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                             .set(JobApplication::getInterviewAt, null)
             );
             incrementApplicationCount(job.getId());
+            evictApplicationCaches(studentId, job.getId());
             return toVOs(List.of(applicationMapper.selectById(existing.getId())))
                     .get(0);
         }
@@ -128,6 +133,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         application.setSource(source == null ? "SEARCH" : source);
         applicationMapper.insert(application);
         incrementApplicationCount(job.getId());
+        evictApplicationCaches(studentId, job.getId());
 
         return toVOs(List.of(applicationMapper.selectById(application.getId())))
                 .get(0);
@@ -205,6 +211,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                                 "application_count = GREATEST(application_count - 1, 0)"
                         )
         );
+        evictApplicationCaches(studentId, application.getJobId());
     }
 
     @Override
@@ -273,6 +280,10 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                             .set(JobApplication::getViewedAt, LocalDateTime.now())
             );
             application = applicationMapper.selectById(applicationId);
+            evictApplicationCaches(
+                    application.getStudentId(),
+                    application.getJobId()
+            );
         }
         return toVOs(List.of(application)).get(0);
     }
@@ -339,6 +350,10 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                         )
                         .set(JobApplication::getInterviewAt, interviewAt)
                         .set(JobApplication::getViewedAt, viewedAt)
+        );
+        evictApplicationCaches(
+                application.getStudentId(),
+                application.getJobId()
         );
         return toVOs(List.of(applicationMapper.selectById(applicationId))).get(0);
     }
@@ -409,6 +424,12 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                         .eq(JobPost::getId, jobId)
                         .setSql("application_count = application_count + 1")
         );
+    }
+
+    private void evictApplicationCaches(Long studentId, Long jobId) {
+        cacheService.deleteByPattern("recommendation:" + studentId + ":*");
+        cacheService.delete("job:detail:" + jobId);
+        cacheService.delete("statistics:overview");
     }
 
     private PageResult<JobApplicationVO> toPageResult(Page<JobApplication> page) {

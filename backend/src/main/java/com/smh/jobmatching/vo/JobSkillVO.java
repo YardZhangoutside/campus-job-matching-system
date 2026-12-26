@@ -2,16 +2,20 @@ package com.smh.jobmatching.vo;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 
 @Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 public class JobSkillVO {
 
-    private final Long skillId;
-    private final String skillName;
-    private final String category;
-    private final Integer requiredLevel;
-    private final BigDecimal weight;
+    private Long skillId;
+    private String skillName;
+    private String category;
+    private Integer requiredLevel;
+    private BigDecimal weight;
 }

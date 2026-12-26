@@ -16,6 +16,7 @@ import com.smh.jobmatching.mapper.JobPostMapper;
 import com.smh.jobmatching.mapper.JobSkillMapper;
 import com.smh.jobmatching.mapper.SkillTagMapper;
 import com.smh.jobmatching.service.FavoriteService;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.vo.JobSkillVO;
 import com.smh.jobmatching.vo.JobSummaryVO;
 import org.springframework.stereotype.Service;
@@ -41,19 +42,22 @@ public class FavoriteServiceImpl implements FavoriteService {
     private final CompanyProfileMapper companyProfileMapper;
     private final JobSkillMapper jobSkillMapper;
     private final SkillTagMapper skillTagMapper;
+    private final RedisCacheService cacheService;
 
     public FavoriteServiceImpl(
             JobFavoriteMapper jobFavoriteMapper,
             JobPostMapper jobPostMapper,
             CompanyProfileMapper companyProfileMapper,
             JobSkillMapper jobSkillMapper,
-            SkillTagMapper skillTagMapper
+            SkillTagMapper skillTagMapper,
+            RedisCacheService cacheService
     ) {
         this.jobFavoriteMapper = jobFavoriteMapper;
         this.jobPostMapper = jobPostMapper;
         this.companyProfileMapper = companyProfileMapper;
         this.jobSkillMapper = jobSkillMapper;
         this.skillTagMapper = skillTagMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -75,6 +79,9 @@ public class FavoriteServiceImpl implements FavoriteService {
                         .eq(JobPost::getId, jobId)
                         .setSql("favorite_count = favorite_count + 1")
         );
+        cacheService.deleteByPattern("recommendation:" + studentId + ":*");
+        cacheService.delete("job:detail:" + jobId);
+        cacheService.delete("statistics:overview");
         return true;
     }
 
@@ -95,6 +102,9 @@ public class FavoriteServiceImpl implements FavoriteService {
                                     "favorite_count = GREATEST(favorite_count - 1, 0)"
                             )
             );
+            cacheService.deleteByPattern("recommendation:" + studentId + ":*");
+            cacheService.delete("job:detail:" + jobId);
+            cacheService.delete("statistics:overview");
         }
     }
 

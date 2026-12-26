@@ -2,11 +2,15 @@ package com.smh.jobmatching.vo;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 public class NameValueVO {
 
-    private final String name;
-    private final long value;
+    private String name;
+    private long value;
 }

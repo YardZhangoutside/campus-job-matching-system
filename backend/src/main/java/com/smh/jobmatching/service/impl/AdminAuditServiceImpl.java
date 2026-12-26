@@ -11,6 +11,7 @@ import com.smh.jobmatching.entity.JobPost;
 import com.smh.jobmatching.mapper.CompanyProfileMapper;
 import com.smh.jobmatching.mapper.JobPostMapper;
 import com.smh.jobmatching.service.AdminAuditService;
+import com.smh.jobmatching.service.RedisCacheService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +29,16 @@ public class AdminAuditServiceImpl implements AdminAuditService {
 
     private final CompanyProfileMapper companyProfileMapper;
     private final JobPostMapper jobPostMapper;
+    private final RedisCacheService cacheService;
 
     public AdminAuditServiceImpl(
             CompanyProfileMapper companyProfileMapper,
-            JobPostMapper jobPostMapper
+            JobPostMapper jobPostMapper,
+            RedisCacheService cacheService
     ) {
         this.companyProfileMapper = companyProfileMapper;
         this.jobPostMapper = jobPostMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -104,6 +108,7 @@ public class AdminAuditServiceImpl implements AdminAuditService {
                         .set(CompanyProfile::getAuditedBy, adminUserId)
                         .set(CompanyProfile::getAuditedAt, LocalDateTime.now())
         );
+        cacheService.delete("statistics:overview");
         return companyProfileMapper.selectById(companyId);
     }
 
@@ -181,6 +186,9 @@ public class AdminAuditServiceImpl implements AdminAuditService {
                         .set(JobPost::getAuditRemark, remark)
                         .set(JobPost::getPublishedAt, publishedAt)
         );
+        cacheService.delete("job:detail:" + jobId);
+        cacheService.deleteByPattern("recommendation:*");
+        cacheService.delete("statistics:overview");
         return jobPostMapper.selectById(jobId);
     }
 

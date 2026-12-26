@@ -10,6 +10,7 @@ import com.smh.jobmatching.entity.StudentProfile;
 import com.smh.jobmatching.mapper.CompanyProfileMapper;
 import com.smh.jobmatching.mapper.StudentProfileMapper;
 import com.smh.jobmatching.service.ProfileService;
+import com.smh.jobmatching.service.RedisCacheService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,13 +22,16 @@ public class ProfileServiceImpl implements ProfileService {
 
     private final StudentProfileMapper studentProfileMapper;
     private final CompanyProfileMapper companyProfileMapper;
+    private final RedisCacheService cacheService;
 
     public ProfileServiceImpl(
             StudentProfileMapper studentProfileMapper,
-            CompanyProfileMapper companyProfileMapper
+            CompanyProfileMapper companyProfileMapper,
+            RedisCacheService cacheService
     ) {
         this.studentProfileMapper = studentProfileMapper;
         this.companyProfileMapper = companyProfileMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -83,6 +87,7 @@ public class ProfileServiceImpl implements ProfileService {
         } else {
             studentProfileMapper.updateById(profile);
         }
+        cacheService.deleteByPattern("recommendation:" + userId + ":*");
         return studentProfileMapper.selectById(profile.getId());
     }
 
@@ -145,6 +150,8 @@ public class ProfileServiceImpl implements ProfileService {
         } else {
             companyProfileMapper.updateById(profile);
         }
+        cacheService.deleteByPattern("job:detail:*");
+        cacheService.delete("statistics:overview");
         return companyProfileMapper.selectById(profile.getId());
     }
 

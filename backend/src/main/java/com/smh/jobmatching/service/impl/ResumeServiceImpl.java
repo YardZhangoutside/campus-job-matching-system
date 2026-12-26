@@ -8,6 +8,7 @@ import com.smh.jobmatching.entity.JobApplication;
 import com.smh.jobmatching.entity.Resume;
 import com.smh.jobmatching.mapper.JobApplicationMapper;
 import com.smh.jobmatching.mapper.ResumeMapper;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.service.ResumeService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +23,16 @@ public class ResumeServiceImpl implements ResumeService {
 
     private final ResumeMapper resumeMapper;
     private final JobApplicationMapper jobApplicationMapper;
+    private final RedisCacheService cacheService;
 
     public ResumeServiceImpl(
             ResumeMapper resumeMapper,
-            JobApplicationMapper jobApplicationMapper
+            JobApplicationMapper jobApplicationMapper,
+            RedisCacheService cacheService
     ) {
         this.resumeMapper = resumeMapper;
         this.jobApplicationMapper = jobApplicationMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -61,6 +65,7 @@ public class ResumeServiceImpl implements ResumeService {
         resume.setDeleted(0);
         copyRequestFields(request, resume);
         resumeMapper.insert(resume);
+        cacheService.delete("statistics:overview");
         return resumeMapper.selectById(resume.getId());
     }
 
@@ -113,6 +118,7 @@ public class ResumeServiceImpl implements ResumeService {
 
         boolean wasDefault = Integer.valueOf(1).equals(resume.getIsDefault());
         resumeMapper.deleteById(resumeId);
+        cacheService.delete("statistics:overview");
         if (wasDefault) {
             Resume nextDefault = resumeMapper.selectOne(
                     Wrappers.<Resume>lambdaQuery()

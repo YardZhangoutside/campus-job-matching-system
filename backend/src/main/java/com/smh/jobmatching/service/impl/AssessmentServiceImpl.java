@@ -9,6 +9,7 @@ import com.smh.jobmatching.dto.AssessmentSubmitRequest;
 import com.smh.jobmatching.entity.AbilityAssessment;
 import com.smh.jobmatching.mapper.AbilityAssessmentMapper;
 import com.smh.jobmatching.service.AssessmentService;
+import com.smh.jobmatching.service.RedisCacheService;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,13 +26,16 @@ public class AssessmentServiceImpl implements AssessmentService {
 
     private final AbilityAssessmentMapper assessmentMapper;
     private final ObjectMapper objectMapper;
+    private final RedisCacheService cacheService;
 
     public AssessmentServiceImpl(
             AbilityAssessmentMapper assessmentMapper,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            RedisCacheService cacheService
     ) {
         this.assessmentMapper = assessmentMapper;
         this.objectMapper = objectMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -86,6 +90,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         assessment.setLevel(resolveLevel(average));
         assessment.setDetail(toJson(normalizedScores));
         assessmentMapper.insert(assessment);
+        cacheService.deleteByPattern("recommendation:" + studentId + ":*");
         return assessmentMapper.selectById(assessment.getId());
     }
 
