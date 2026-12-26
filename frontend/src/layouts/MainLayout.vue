@@ -28,6 +28,13 @@ const roleMenus = computed(() => {
       { label: '投递记录', path: '/student/applications' },
     ]
   }
+  if (authStore.roleCode === 'ENTERPRISE') {
+    return [
+      { label: '企业画像', path: '/enterprise/profile' },
+      { label: '岗位管理', path: '/enterprise/jobs' },
+      { label: '投递处理', path: '/enterprise/applications' },
+    ]
+  }
   return []
 })
 

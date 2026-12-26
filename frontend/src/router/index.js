@@ -14,6 +14,11 @@ const StudentRecommendationsView = () =>
 const StudentFavoritesView = () => import('@/views/StudentFavoritesView.vue')
 const StudentApplicationsView = () =>
   import('@/views/StudentApplicationsView.vue')
+const EnterpriseProfileView = () =>
+  import('@/views/EnterpriseProfileView.vue')
+const EnterpriseJobsView = () => import('@/views/EnterpriseJobsView.vue')
+const EnterpriseApplicationsView = () =>
+  import('@/views/EnterpriseApplicationsView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -107,6 +112,33 @@ const router = createRouter({
           meta: {
             requiresAuth: true,
             role: 'STUDENT',
+          },
+        },
+        {
+          path: 'enterprise/profile',
+          name: 'enterprise-profile',
+          component: EnterpriseProfileView,
+          meta: {
+            requiresAuth: true,
+            role: 'ENTERPRISE',
+          },
+        },
+        {
+          path: 'enterprise/jobs',
+          name: 'enterprise-jobs',
+          component: EnterpriseJobsView,
+          meta: {
+            requiresAuth: true,
+            role: 'ENTERPRISE',
+          },
+        },
+        {
+          path: 'enterprise/applications',
+          name: 'enterprise-applications',
+          component: EnterpriseApplicationsView,
+          meta: {
+            requiresAuth: true,
+            role: 'ENTERPRISE',
           },
         },
       ],
