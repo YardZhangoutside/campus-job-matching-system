@@ -11,6 +11,9 @@ const StudentResumesView = () => import('@/views/StudentResumesView.vue')
 const StudentAssessmentsView = () => import('@/views/StudentAssessmentsView.vue')
 const StudentRecommendationsView = () =>
   import('@/views/StudentRecommendationsView.vue')
+const StudentFavoritesView = () => import('@/views/StudentFavoritesView.vue')
+const StudentApplicationsView = () =>
+  import('@/views/StudentApplicationsView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -83,6 +86,24 @@ const router = createRouter({
           path: 'student/recommendations',
           name: 'student-recommendations',
           component: StudentRecommendationsView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
+        },
+        {
+          path: 'student/favorites',
+          name: 'student-favorites',
+          component: StudentFavoritesView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
+        },
+        {
+          path: 'student/applications',
+          name: 'student-applications',
+          component: StudentApplicationsView,
           meta: {
             requiresAuth: true,
             role: 'STUDENT',

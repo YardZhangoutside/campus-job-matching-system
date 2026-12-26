@@ -66,6 +66,10 @@ export function getFavoriteStatus(jobId) {
   return request.get(`/student/favorites/${jobId}/status`)
 }
 
+export function getFavorites(params) {
+  return request.get('/student/favorites', { params })
+}
+
 export function addFavorite(jobId) {
   return request.post(`/student/favorites/${jobId}`)
 }
@@ -76,4 +80,12 @@ export function removeFavorite(jobId) {
 
 export function applyJob(data) {
   return request.post('/student/applications', data)
+}
+
+export function getApplications(params) {
+  return request.get('/student/applications', { params })
+}
+
+export function withdrawApplication(applicationId) {
+  return request.put(`/student/applications/${applicationId}/withdraw`)
 }
