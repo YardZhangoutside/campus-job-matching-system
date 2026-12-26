@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const MainLayout = () => import('@/layouts/MainLayout.vue')
 const PagePlaceholder = () => import('@/views/PagePlaceholder.vue')
+const LoginView = () => import('@/views/LoginView.vue')
+const RegisterView = () => import('@/views/RegisterView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -26,11 +28,12 @@ const router = createRouter({
         {
           path: 'login',
           name: 'login',
-          component: PagePlaceholder,
-          props: {
-            title: '用户登录',
-            description: '登录页面将在下一步实现。',
-          },
+          component: LoginView,
+        },
+        {
+          path: 'register',
+          name: 'register',
+          component: RegisterView,
         },
       ],
     },
