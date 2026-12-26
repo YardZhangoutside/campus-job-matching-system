@@ -16,6 +16,7 @@ import com.smh.jobmatching.mapper.JobSkillMapper;
 import com.smh.jobmatching.mapper.JobViewHistoryMapper;
 import com.smh.jobmatching.mapper.SkillTagMapper;
 import com.smh.jobmatching.service.PublicJobService;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.vo.CompanyInfoVO;
 import com.smh.jobmatching.vo.JobDetailVO;
 import com.smh.jobmatching.vo.JobSkillVO;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -43,19 +45,22 @@ public class PublicJobServiceImpl implements PublicJobService {
     private final SkillTagMapper skillTagMapper;
     private final CompanyProfileMapper companyProfileMapper;
     private final JobViewHistoryMapper jobViewHistoryMapper;
+    private final RedisCacheService cacheService;
 
     public PublicJobServiceImpl(
             JobPostMapper jobPostMapper,
             JobSkillMapper jobSkillMapper,
             SkillTagMapper skillTagMapper,
             CompanyProfileMapper companyProfileMapper,
-            JobViewHistoryMapper jobViewHistoryMapper
+            JobViewHistoryMapper jobViewHistoryMapper,
+            RedisCacheService cacheService
     ) {
         this.jobPostMapper = jobPostMapper;
         this.jobSkillMapper = jobSkillMapper;
         this.skillTagMapper = skillTagMapper;
         this.companyProfileMapper = companyProfileMapper;
         this.jobViewHistoryMapper = jobViewHistoryMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -146,24 +151,54 @@ public class PublicJobServiceImpl implements PublicJobService {
     @Override
     @Transactional
     public JobDetailVO getJobDetail(Long jobId, Long studentId) {
-        JobPost jobPost = jobPostMapper.selectById(jobId);
-        if (jobPost == null || !STATUS_ONLINE.equals(jobPost.getStatus())) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在或已下线");
+        String cacheKey = "job:detail:" + jobId;
+        JobDetailVO detail = cacheService.get(cacheKey, JobDetailVO.class);
+        if (detail != null && isAvailable(detail.getJob())) {
+            recordView(jobId, studentId, detail);
+            return detail;
         }
-        if (
-                jobPost.getExpiredAt() != null
-                        && !jobPost.getExpiredAt().isAfter(LocalDateTime.now())
-        ) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "岗位已过期");
+        if (detail != null) {
+            cacheService.delete(cacheKey);
         }
 
+        JobPost jobPost = jobPostMapper.selectById(jobId);
+        if (jobPost == null || !isAvailable(jobPost)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在或已下线");
+        }
+
+        CompanyProfile company = companyProfileMapper.selectById(jobPost.getCompanyId());
+        CompanyInfoVO companyInfo = company == null
+                ? null
+                : toCompanyInfo(company);
+        detail = new JobDetailVO(
+                jobPost,
+                companyInfo,
+                getJobSkills(jobId)
+        );
+        recordView(jobId, studentId, detail);
+        return detail;
+    }
+
+    private boolean isAvailable(JobPost jobPost) {
+        return jobPost != null
+                && STATUS_ONLINE.equals(jobPost.getStatus())
+                && (
+                jobPost.getExpiredAt() == null
+                        || jobPost.getExpiredAt().isAfter(LocalDateTime.now())
+        );
+    }
+
+    private void recordView(Long jobId, Long studentId, JobDetailVO detail) {
+        int currentViewCount = detail.getJob().getViewCount() == null
+                ? 0
+                : detail.getJob().getViewCount();
+        detail.getJob().setViewCount(currentViewCount + 1);
         jobPostMapper.update(
                 null,
                 Wrappers.<JobPost>lambdaUpdate()
                         .eq(JobPost::getId, jobId)
                         .setSql("view_count = view_count + 1")
         );
-        jobPost = jobPostMapper.selectById(jobId);
 
         if (studentId != null) {
             JobViewHistory history = new JobViewHistory();
@@ -172,16 +207,12 @@ public class PublicJobServiceImpl implements PublicJobService {
             history.setSource("DIRECT");
             history.setViewDurationSeconds(0);
             jobViewHistoryMapper.insert(history);
+            cacheService.deleteByPattern("recommendation:" + studentId + ":*");
         }
-
-        CompanyProfile company = companyProfileMapper.selectById(jobPost.getCompanyId());
-        CompanyInfoVO companyInfo = company == null
-                ? null
-                : toCompanyInfo(company);
-        return new JobDetailVO(
-                jobPost,
-                companyInfo,
-                getJobSkills(jobId)
+        cacheService.set(
+                "job:detail:" + jobId,
+                detail,
+                Duration.ofMinutes(5)
         );
     }
 

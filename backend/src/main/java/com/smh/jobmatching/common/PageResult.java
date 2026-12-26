@@ -10,11 +10,15 @@ import java.util.List;
  */
 public class PageResult<T> {
 
-    private final long current;
-    private final long size;
-    private final long total;
-    private final long pages;
-    private final List<T> records;
+    private long current;
+    private long size;
+    private long total;
+    private long pages;
+    private List<T> records;
+
+    public PageResult() {
+        this.records = Collections.emptyList();
+    }
 
     private PageResult(long current, long size, long total, long pages, List<T> records) {
         this.current = current;
@@ -52,5 +56,25 @@ public class PageResult<T> {
 
     public List<T> getRecords() {
         return records;
+    }
+
+    public void setCurrent(long current) {
+        this.current = current;
+    }
+
+    public void setSize(long size) {
+        this.size = size;
+    }
+
+    public void setTotal(long total) {
+        this.total = total;
+    }
+
+    public void setPages(long pages) {
+        this.pages = pages;
+    }
+
+    public void setRecords(List<T> records) {
+        this.records = records == null ? Collections.emptyList() : records;
     }
 }

@@ -16,6 +16,7 @@ import com.smh.jobmatching.mapper.JobPostMapper;
 import com.smh.jobmatching.mapper.JobSkillMapper;
 import com.smh.jobmatching.mapper.SkillTagMapper;
 import com.smh.jobmatching.service.JobPostService;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.vo.JobPostVO;
 import com.smh.jobmatching.vo.JobSkillVO;
 import org.springframework.stereotype.Service;
@@ -42,17 +43,20 @@ public class JobPostServiceImpl implements JobPostService {
     private final JobPostMapper jobPostMapper;
     private final JobSkillMapper jobSkillMapper;
     private final SkillTagMapper skillTagMapper;
+    private final RedisCacheService cacheService;
 
     public JobPostServiceImpl(
             CompanyProfileMapper companyProfileMapper,
             JobPostMapper jobPostMapper,
             JobSkillMapper jobSkillMapper,
-            SkillTagMapper skillTagMapper
+            SkillTagMapper skillTagMapper,
+            RedisCacheService cacheService
     ) {
         this.companyProfileMapper = companyProfileMapper;
         this.jobPostMapper = jobPostMapper;
         this.jobSkillMapper = jobSkillMapper;
         this.skillTagMapper = skillTagMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -72,6 +76,7 @@ public class JobPostServiceImpl implements JobPostService {
         jobPostMapper.insert(jobPost);
 
         replaceJobSkills(jobPost.getId(), request.getSkills());
+        evictJobCaches(jobPost.getId());
         return buildDetail(jobPostMapper.selectById(jobPost.getId()), company);
     }
 
@@ -92,6 +97,7 @@ public class JobPostServiceImpl implements JobPostService {
         jobPostMapper.updateById(jobPost);
 
         replaceJobSkills(jobPost.getId(), request.getSkills());
+        evictJobCaches(jobPost.getId());
         return buildDetail(jobPostMapper.selectById(jobPost.getId()), company);
     }
 
@@ -302,5 +308,11 @@ public class JobPostServiceImpl implements JobPostService {
             return null;
         }
         return value.trim();
+    }
+
+    private void evictJobCaches(Long jobId) {
+        cacheService.delete("job:detail:" + jobId);
+        cacheService.deleteByPattern("recommendation:*");
+        cacheService.delete("statistics:overview");
     }
 }

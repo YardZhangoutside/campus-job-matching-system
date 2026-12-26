@@ -1,0 +1,48 @@
+name: campus-job-matching-system
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: campus-job-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campus_job_root}
+      MYSQL_DATABASE: campus_job_matching
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - campus_job_mysql_data:/var/lib/mysql
+      - ../docs/database/01_user_and_rbac.sql:/docker-entrypoint-initdb.d/01_user_and_rbac.sql:ro
+      - ../docs/database/02_profile_skill_and_job.sql:/docker-entrypoint-initdb.d/02_profile_skill_and_job.sql:ro
+      - ../docs/database/03_resume_application_and_behavior.sql:/docker-entrypoint-initdb.d/03_resume_application_and_behavior.sql:ro
+      - ../docs/database/05_seed_admin.sql:/docker-entrypoint-initdb.d/05_seed_admin.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: campus-job-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - campus_job_redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  campus_job_mysql_data:
+  campus_job_redis_data:

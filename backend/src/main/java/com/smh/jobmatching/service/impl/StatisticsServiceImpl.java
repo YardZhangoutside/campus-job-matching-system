@@ -19,6 +19,7 @@ import com.smh.jobmatching.mapper.SkillTagMapper;
 import com.smh.jobmatching.mapper.SysRoleMapper;
 import com.smh.jobmatching.mapper.SysUserMapper;
 import com.smh.jobmatching.mapper.SysUserRoleMapper;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.service.StatisticsService;
 import com.smh.jobmatching.vo.AdminStatisticsVO;
 import com.smh.jobmatching.vo.NameValueVO;
@@ -26,6 +27,7 @@ import com.smh.jobmatching.vo.TrendPointVO;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -57,6 +59,7 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final JobFavoriteMapper favoriteMapper;
     private final JobSkillMapper jobSkillMapper;
     private final SkillTagMapper skillTagMapper;
+    private final RedisCacheService cacheService;
 
     public StatisticsServiceImpl(
             SysUserMapper userMapper,
@@ -68,7 +71,8 @@ public class StatisticsServiceImpl implements StatisticsService {
             JobApplicationMapper applicationMapper,
             JobFavoriteMapper favoriteMapper,
             JobSkillMapper jobSkillMapper,
-            SkillTagMapper skillTagMapper
+            SkillTagMapper skillTagMapper,
+            RedisCacheService cacheService
     ) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
@@ -80,10 +84,25 @@ public class StatisticsServiceImpl implements StatisticsService {
         this.favoriteMapper = favoriteMapper;
         this.jobSkillMapper = jobSkillMapper;
         this.skillTagMapper = skillTagMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
     public AdminStatisticsVO getOverview() {
+        String cacheKey = "statistics:overview";
+        AdminStatisticsVO cached = cacheService.get(
+                cacheKey,
+                AdminStatisticsVO.class
+        );
+        if (cached != null) {
+            return cached;
+        }
+        AdminStatisticsVO result = computeOverview();
+        cacheService.set(cacheKey, result, Duration.ofSeconds(45));
+        return result;
+    }
+
+    private AdminStatisticsVO computeOverview() {
         List<CompanyProfile> companies = companyProfileMapper.selectList(null);
         List<JobPost> jobs = jobPostMapper.selectList(null);
         List<JobApplication> applications = applicationMapper.selectList(null);

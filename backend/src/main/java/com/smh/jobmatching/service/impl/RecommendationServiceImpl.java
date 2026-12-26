@@ -1,6 +1,7 @@
 package com.smh.jobmatching.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.smh.jobmatching.common.ErrorCode;
 import com.smh.jobmatching.common.PageResult;
 import com.smh.jobmatching.common.exception.BusinessException;
@@ -27,6 +28,7 @@ import com.smh.jobmatching.mapper.SkillTagMapper;
 import com.smh.jobmatching.mapper.StudentProfileMapper;
 import com.smh.jobmatching.mapper.StudentSkillMapper;
 import com.smh.jobmatching.service.RecommendationService;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.vo.JobSkillVO;
 import com.smh.jobmatching.vo.JobSummaryVO;
 import com.smh.jobmatching.vo.RecommendedJobVO;
@@ -35,6 +37,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -72,6 +75,7 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final JobFavoriteMapper favoriteMapper;
     private final JobApplicationMapper applicationMapper;
     private final MajorCourseJobPriorMapper priorMapper;
+    private final RedisCacheService cacheService;
 
     public RecommendationServiceImpl(
             StudentProfileMapper studentProfileMapper,
@@ -84,7 +88,8 @@ public class RecommendationServiceImpl implements RecommendationService {
             JobViewHistoryMapper viewHistoryMapper,
             JobFavoriteMapper favoriteMapper,
             JobApplicationMapper applicationMapper,
-            MajorCourseJobPriorMapper priorMapper
+            MajorCourseJobPriorMapper priorMapper,
+            RedisCacheService cacheService
     ) {
         this.studentProfileMapper = studentProfileMapper;
         this.studentSkillMapper = studentSkillMapper;
@@ -97,10 +102,37 @@ public class RecommendationServiceImpl implements RecommendationService {
         this.favoriteMapper = favoriteMapper;
         this.applicationMapper = applicationMapper;
         this.priorMapper = priorMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
     public PageResult<RecommendedJobVO> recommend(
+            Long studentId,
+            long current,
+            long size,
+            boolean includeApplied
+    ) {
+        String cacheKey = "recommendation:" + studentId + ":"
+                + includeApplied + ":" + current + ":" + size;
+        PageResult<RecommendedJobVO> cached = cacheService.get(
+                cacheKey,
+                new TypeReference<PageResult<RecommendedJobVO>>() {
+                }
+        );
+        if (cached != null) {
+            return cached;
+        }
+        PageResult<RecommendedJobVO> result = computeRecommendations(
+                studentId,
+                current,
+                size,
+                includeApplied
+        );
+        cacheService.set(cacheKey, result, Duration.ofMinutes(10));
+        return result;
+    }
+
+    private PageResult<RecommendedJobVO> computeRecommendations(
             Long studentId,
             long current,
             long size,

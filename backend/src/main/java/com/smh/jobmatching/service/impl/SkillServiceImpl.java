@@ -1,6 +1,7 @@
 package com.smh.jobmatching.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.smh.jobmatching.common.ErrorCode;
 import com.smh.jobmatching.common.exception.BusinessException;
 import com.smh.jobmatching.dto.StudentSkillRequest;
@@ -8,12 +9,14 @@ import com.smh.jobmatching.entity.SkillTag;
 import com.smh.jobmatching.entity.StudentSkill;
 import com.smh.jobmatching.mapper.SkillTagMapper;
 import com.smh.jobmatching.mapper.StudentSkillMapper;
+import com.smh.jobmatching.service.RedisCacheService;
 import com.smh.jobmatching.service.SkillService;
 import com.smh.jobmatching.vo.StudentSkillVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -33,19 +36,33 @@ public class SkillServiceImpl implements SkillService {
 
     private final SkillTagMapper skillTagMapper;
     private final StudentSkillMapper studentSkillMapper;
+    private final RedisCacheService cacheService;
 
     public SkillServiceImpl(
             SkillTagMapper skillTagMapper,
-            StudentSkillMapper studentSkillMapper
+            StudentSkillMapper studentSkillMapper,
+            RedisCacheService cacheService
     ) {
         this.skillTagMapper = skillTagMapper;
         this.studentSkillMapper = studentSkillMapper;
+        this.cacheService = cacheService;
     }
 
     @Override
     public List<SkillTag> listSkillTags(String category) {
         String normalizedCategory = normalizeText(category);
-        return skillTagMapper.selectList(
+        String cacheKey = "skills:list:"
+                + (normalizedCategory == null ? "all" : normalizedCategory);
+        List<SkillTag> cached = cacheService.get(
+                cacheKey,
+                new TypeReference<List<SkillTag>>() {
+                }
+        );
+        if (cached != null) {
+            return cached;
+        }
+
+        List<SkillTag> skills = skillTagMapper.selectList(
                 Wrappers.<SkillTag>lambdaQuery()
                         .eq(SkillTag::getStatus, 1)
                         .eq(
@@ -56,6 +73,8 @@ public class SkillServiceImpl implements SkillService {
                         .orderByAsc(SkillTag::getCategory)
                         .orderByAsc(SkillTag::getId)
         );
+        cacheService.set(cacheKey, skills, Duration.ofHours(1));
+        return skills;
     }
 
     @Override
@@ -139,6 +158,7 @@ public class SkillServiceImpl implements SkillService {
             studentSkillMapper.insert(studentSkill);
         }
 
+        cacheService.deleteByPattern("recommendation:" + studentId + ":*");
         return getStudentSkills(studentId);
     }
 

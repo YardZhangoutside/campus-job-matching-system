@@ -2,21 +2,25 @@ package com.smh.jobmatching.vo;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 @Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 public class RecommendedJobVO {
 
-    private final JobSummaryVO job;
-    private final BigDecimal matchScore;
-    private final Map<String, BigDecimal> dimensionScores;
-    private final List<String> matchedSkills;
-    private final List<String> missingSkills;
-    private final List<String> reasons;
-    private final boolean coldStart;
-    private final boolean applied;
+    private JobSummaryVO job;
+    private BigDecimal matchScore;
+    private Map<String, BigDecimal> dimensionScores;
+    private List<String> matchedSkills;
+    private List<String> missingSkills;
+    private List<String> reasons;
+    private boolean coldStart;
+    private boolean applied;
 }
