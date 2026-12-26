@@ -1,11 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const MainLayout = () => import('@/layouts/MainLayout.vue')
-const PagePlaceholder = () => import('@/views/PagePlaceholder.vue')
 const LoginView = () => import('@/views/LoginView.vue')
 const RegisterView = () => import('@/views/RegisterView.vue')
 const JobsView = () => import('@/views/JobsView.vue')
 const JobDetailView = () => import('@/views/JobDetailView.vue')
+const StudentProfileView = () => import('@/views/StudentProfileView.vue')
+const StudentSkillsView = () => import('@/views/StudentSkillsView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -37,6 +38,24 @@ const router = createRouter({
           path: 'register',
           name: 'register',
           component: RegisterView,
+        },
+        {
+          path: 'student/profile',
+          name: 'student-profile',
+          component: StudentProfileView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
+        },
+        {
+          path: 'student/skills',
+          name: 'student-skills',
+          component: StudentSkillsView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
         },
       ],
     },

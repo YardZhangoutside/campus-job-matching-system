@@ -16,6 +16,16 @@ const roleLabel = computed(() => {
   return labels[authStore.roleCode] || ''
 })
 
+const roleMenus = computed(() => {
+  if (authStore.roleCode === 'STUDENT') {
+    return [
+      { label: '个人画像', path: '/student/profile' },
+      { label: '我的技能', path: '/student/skills' },
+    ]
+  }
+  return []
+})
+
 function logout() {
   authStore.logout()
   router.push('/jobs')
@@ -35,7 +45,22 @@ function logout() {
         </router-link>
 
         <div class="header-actions">
-          <el-button text @click="router.push('/jobs')">岗位中心</el-button>
+          <nav class="main-nav">
+            <router-link
+              to="/jobs"
+              :class="{ active: route.path.startsWith('/jobs') }"
+            >
+              岗位中心
+            </router-link>
+            <router-link
+              v-for="item in roleMenus"
+              :key="item.path"
+              :to="item.path"
+              :class="{ active: route.path === item.path }"
+            >
+              {{ item.label }}
+            </router-link>
+          </nav>
           <el-tag v-if="authStore.isLoggedIn" type="success" effect="plain">
             {{ roleLabel }} · {{ authStore.user?.username }}
           </el-tag>
@@ -125,6 +150,29 @@ function logout() {
   align-items: center;
 }
 
+.main-nav {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.main-nav a {
+  padding: 8px 10px;
+  color: #64748b;
+  font-size: 14px;
+  border-radius: 8px;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.main-nav a:hover,
+.main-nav a.active {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
 .app-main {
   width: min(1180px, calc(100% - 40px));
   margin: 0 auto;
@@ -141,6 +189,10 @@ function logout() {
     flex-direction: column;
     gap: 12px;
     align-items: flex-start;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
   }
 
   .brand small {

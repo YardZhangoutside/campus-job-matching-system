@@ -4,6 +4,14 @@ export function getResumes() {
   return request.get('/student/resumes')
 }
 
+export function getStudentSkills() {
+  return request.get('/student/skills')
+}
+
+export function replaceStudentSkills(skills) {
+  return request.put('/student/skills', { skills })
+}
+
 export function getFavoriteStatus(jobId) {
   return request.get(`/student/favorites/${jobId}/status`)
 }
