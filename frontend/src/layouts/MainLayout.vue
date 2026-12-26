@@ -21,6 +21,9 @@ const roleMenus = computed(() => {
     return [
       { label: '个人画像', path: '/student/profile' },
       { label: '我的技能', path: '/student/skills' },
+      { label: '我的简历', path: '/student/resumes' },
+      { label: '能力测评', path: '/student/assessments' },
+      { label: '智能推荐', path: '/student/recommendations' },
     ]
   }
   return []

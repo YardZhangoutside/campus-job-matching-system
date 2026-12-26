@@ -7,6 +7,10 @@ const JobsView = () => import('@/views/JobsView.vue')
 const JobDetailView = () => import('@/views/JobDetailView.vue')
 const StudentProfileView = () => import('@/views/StudentProfileView.vue')
 const StudentSkillsView = () => import('@/views/StudentSkillsView.vue')
+const StudentResumesView = () => import('@/views/StudentResumesView.vue')
+const StudentAssessmentsView = () => import('@/views/StudentAssessmentsView.vue')
+const StudentRecommendationsView = () =>
+  import('@/views/StudentRecommendationsView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -52,6 +56,33 @@ const router = createRouter({
           path: 'student/skills',
           name: 'student-skills',
           component: StudentSkillsView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
+        },
+        {
+          path: 'student/resumes',
+          name: 'student-resumes',
+          component: StudentResumesView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
+        },
+        {
+          path: 'student/assessments',
+          name: 'student-assessments',
+          component: StudentAssessmentsView,
+          meta: {
+            requiresAuth: true,
+            role: 'STUDENT',
+          },
+        },
+        {
+          path: 'student/recommendations',
+          name: 'student-recommendations',
+          component: StudentRecommendationsView,
           meta: {
             requiresAuth: true,
             role: 'STUDENT',
